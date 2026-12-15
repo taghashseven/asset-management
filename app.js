@@ -14,6 +14,7 @@ import authService  from "./admin/auth.endpoint.js";
 import otherEquipment from "./api/otherEquipment.js";
 import databaseApi from "./api/databaseApi.js"
 import printerAPI from "./api/printerAPI.js"
+import decommissioningRoutes from "./api/decommissioningEndpoint.js";
 import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./swagger.js";
 
@@ -98,6 +99,8 @@ app.use("/api/views", viewEndpoints);
 app.use("/api/other-equipment" , otherEquipment )
 
 app.use("/api/database-api" , databaseApi )
+
+app.use("/api/decommissioning", decommissioningRoutes);
 
 // 3. Fallback route: Serve index.html for any other directory root access
 app.get("/", (req, res) => {
