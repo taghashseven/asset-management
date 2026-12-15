@@ -9,9 +9,18 @@ const assetTables = {
 };
 
 function shapeRecord(row, images) {
+  let specifications = row.specifications || null;
+  if (typeof specifications === "string") {
+    try {
+      specifications = JSON.parse(specifications);
+    } catch {
+      // Preserve legacy plain-text specifications so the UI can still display them.
+    }
+  }
+
   return {
     ...row,
-    specifications: row.specifications ? JSON.parse(row.specifications) : null,
+    specifications,
     images: images.filter(image => image.decommissioning_id === row.decommissioning_id)
       .map(({ decommissioning_id, ...image }) => image)
   };
