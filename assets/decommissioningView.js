@@ -149,12 +149,12 @@ function renderRecordFields(record = {}) {
   `;
 }
 
-function renderRecord(record) {
-  const images = (record.images || []).map(image => `
-    <a href="${escapeHtml(displayValue(image.image_path, ""))}" target="_blank" rel="noopener noreferrer" class="block">
+function renderRecord(record, viewMode = "list") {
+  const images = (record.images || []).map((image, index) => `
+    <button type="button" data-gallery-record="${escapeHtml(displayValue(record.decommissioning_id))}" data-gallery-index="${index}" aria-label="View photo of ${escapeHtml(displayValue(record.item_name))}" class="block rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
       <img src="${escapeHtml(displayValue(image.image_path, ""))}" alt="Photo of ${escapeHtml(displayValue(record.item_name))}" loading="lazy" class="h-20 w-20 rounded-lg border border-slate-200 object-cover">
-    </a>
-  `).join("");
+    </button>
+  `);
   const specifications = record.specifications
     ? `<details class="mt-4 rounded-lg bg-slate-50 p-3"><summary class="cursor-pointer text-sm font-semibold text-slate-700">Specifications · ${escapeHtml(displayValue(record.specifications))}</summary><div class="mt-3 border-t border-slate-200 pt-3">${renderStructuredValue(record.specifications)}</div></details>`
     : "";
@@ -167,26 +167,31 @@ function renderRecord(record) {
     : `${escapeHtml(displayValue(record.currency))} ${estimatedValue.toLocaleString()}`;
 
   return `
-    <article class="rounded-2xl border border-slate-200 border-l-4 border-l-indigo-500 bg-white p-5 shadow-sm transition hover:shadow-md sm:p-6">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 class="text-lg font-semibold text-slate-900">${escapeHtml(displayValue(record.item_name))}</h3>
-          <p class="mt-1 text-sm text-slate-500">${linkedAsset} · Decommissioned ${formatDate(record.decommission_date)}</p>
+    <article class="rounded-2xl border border-slate-200 border-l-4 border-l-indigo-500 bg-white p-5 shadow-sm transition hover:shadow-md sm:p-6 ${viewMode === "list" ? "flex flex-col gap-4 sm:flex-row" : ""}">
+      ${(record.images || []).length
+        ? `<div class="flex shrink-0 flex-wrap gap-2 ${viewMode === "list" ? "sm:w-20" : ""}">${viewMode === "list" ? images.slice(0, 1).join("") : images.join("")}${viewMode === "list" && images.length > 1 ? `<span class="w-20 text-center text-xs text-slate-500">${images.length} photos</span>` : ""}</div>`
+        : viewMode === "list" ? `<div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs text-slate-400">No photo</div>` : ""
+      }
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="text-lg font-semibold text-slate-900">${escapeHtml(displayValue(record.item_name))}</h3>
+            <p class="mt-1 text-sm text-slate-500">${linkedAsset} · Decommissioned ${formatDate(record.decommission_date)}</p>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">Record #${escapeHtml(displayValue(record.decommissioning_id))}</span>
+            <button type="button" data-edit-id="${escapeHtml(displayValue(record.decommissioning_id))}" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Edit</button>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">Record #${escapeHtml(displayValue(record.decommissioning_id))}</span>
-          <button type="button" data-edit-id="${escapeHtml(displayValue(record.decommissioning_id))}" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Edit</button>
-        </div>
+        <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div><dt class="text-xs font-medium uppercase text-slate-500">Serial number</dt><dd class="mt-1 break-words text-slate-800">${renderDisplayValue(record.serial_number)}</dd></div>
+          <div><dt class="text-xs font-medium uppercase text-slate-500">Condition</dt><dd class="mt-1 text-slate-800">${renderDisplayValue(record.condition)}</dd></div>
+          <div><dt class="text-xs font-medium uppercase text-slate-500">Estimated value</dt><dd class="mt-1 text-slate-800">${marketValue}</dd></div>
+          <div><dt class="text-xs font-medium uppercase text-slate-500">Reason</dt><dd class="mt-1 text-slate-800">${renderDisplayValue(record.reason)}</dd></div>
+        </dl>
+        ${record.description ? `<div class="mt-4 whitespace-pre-wrap text-sm text-slate-600">${renderDisplayValue(record.description)}</div>` : ""}
+        ${specifications}
       </div>
-      <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-        <div><dt class="text-xs font-medium uppercase text-slate-500">Serial number</dt><dd class="mt-1 break-words text-slate-800">${renderDisplayValue(record.serial_number)}</dd></div>
-        <div><dt class="text-xs font-medium uppercase text-slate-500">Condition</dt><dd class="mt-1 text-slate-800">${renderDisplayValue(record.condition)}</dd></div>
-        <div><dt class="text-xs font-medium uppercase text-slate-500">Estimated value</dt><dd class="mt-1 text-slate-800">${marketValue}</dd></div>
-        <div><dt class="text-xs font-medium uppercase text-slate-500">Reason</dt><dd class="mt-1 text-slate-800">${renderDisplayValue(record.reason)}</dd></div>
-      </dl>
-      ${record.description ? `<div class="mt-4 whitespace-pre-wrap text-sm text-slate-600">${renderDisplayValue(record.description)}</div>` : ""}
-      ${specifications}
-      ${images ? `<div class="mt-4 flex flex-wrap gap-2">${images}</div>` : ""}
     </article>
   `;
 }
@@ -238,6 +243,7 @@ async function submitRecordForm(form, container) {
 export async function render(container, notice = "") {
   container.innerHTML = `<div class="p-8 text-slate-500">Loading decommissioned assets…</div>`;
   const statusNotice = typeof notice === "string" ? notice : "";
+  const viewMode = container.dataset.decommissioningViewMode === "grid" ? "grid" : "list";
 
   try {
     const response = await fetch("/api/decommissioning");
@@ -281,9 +287,13 @@ export async function render(container, notice = "") {
               <h2 class="text-xl font-bold text-slate-900">Records</h2>
               <p class="mt-1 text-sm text-slate-500">Review details or edit a record at any time.</p>
             </div>
+            ${records.length ? `<div class="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1" role="group" aria-label="Choose record layout">
+              <button type="button" data-view-mode="list" aria-pressed="${viewMode === "list"}" class="rounded-md px-3 py-1.5 text-sm font-semibold ${viewMode === "list" ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-100"}">List</button>
+              <button type="button" data-view-mode="grid" aria-pressed="${viewMode === "grid"}" class="rounded-md px-3 py-1.5 text-sm font-semibold ${viewMode === "grid" ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-100"}">Grid</button>
+            </div>` : ""}
           </div>
           ${records.length
-            ? `<div class="space-y-4">${records.map(renderRecord).join("")}</div>`
+            ? `<div id="decommissioningRecordsList" class="${viewMode === "list" ? "space-y-4" : "grid gap-4 md:grid-cols-2"}">${records.map(record => renderRecord(record, viewMode)).join("")}</div>`
             : `<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center"><div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-xl text-indigo-700">+</div><p class="mt-3 font-semibold text-slate-900">No decommissioned assets yet</p><p class="mt-1 text-sm text-slate-500">Add your first item above to start the register.</p></div>`
           }
         </section>
@@ -297,13 +307,78 @@ export async function render(container, notice = "") {
           </div>
           <div id="decommissioningEditContent"></div>
         </dialog>
+        <dialog id="decommissioningGalleryDialog" aria-label="Item photo gallery" class="w-11/12 max-w-4xl overflow-hidden rounded-2xl border-0 bg-slate-950 p-0 text-white shadow-2xl backdrop:bg-slate-950/80">
+          <div class="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3">
+            <p id="decommissioningGalleryCaption" class="text-sm font-medium"></p>
+            <button type="button" data-close-gallery aria-label="Close photo gallery" class="rounded-lg p-2 text-2xl leading-none text-slate-300 hover:bg-white/10 hover:text-white">×</button>
+          </div>
+          <div class="flex items-center justify-center gap-3 p-4 sm:gap-6 sm:p-6">
+            <button type="button" data-gallery-previous aria-label="Previous photo" class="rounded-lg bg-white/10 px-4 py-3 text-xl hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40">‹</button>
+            <img id="decommissioningGalleryImage" alt="" class="max-h-[70vh] max-w-full object-contain">
+            <button type="button" data-gallery-next aria-label="Next photo" class="rounded-lg bg-white/10 px-4 py-3 text-xl hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40">›</button>
+          </div>
+        </dialog>
       </div>
     `;
+
+    const galleryDialog = container.querySelector("#decommissioningGalleryDialog");
+    let galleryRecordId = null;
+    let galleryIndex = 0;
+    const updateGallery = () => {
+      const record = records.find(item => String(item.decommissioning_id) === galleryRecordId);
+      if (!record || !record.images?.length) return;
+      const image = record.images[galleryIndex];
+      container.querySelector("#decommissioningGalleryImage").src = image.image_path;
+      container.querySelector("#decommissioningGalleryImage").alt = `Photo ${galleryIndex + 1} of ${displayValue(record.item_name)}`;
+      container.querySelector("#decommissioningGalleryCaption").textContent = `${displayValue(record.item_name)} · Photo ${galleryIndex + 1} of ${record.images.length}`;
+      galleryDialog.querySelector("[data-gallery-previous]").disabled = galleryIndex === 0;
+      galleryDialog.querySelector("[data-gallery-next]").disabled = galleryIndex === record.images.length - 1;
+    };
 
     container.onclick = event => {
       const refreshButton = event.target.closest("#refreshDecommissioning");
       if (refreshButton) {
         render(container);
+        return;
+      }
+
+      const viewModeButton = event.target.closest("[data-view-mode]");
+      if (viewModeButton) {
+        container.dataset.decommissioningViewMode = viewModeButton.dataset.viewMode;
+        const selectedViewMode = viewModeButton.dataset.viewMode;
+        container.querySelector("#decommissioningRecordsList").className = selectedViewMode === "list" ? "space-y-4" : "grid gap-4 md:grid-cols-2";
+        container.querySelector("#decommissioningRecordsList").innerHTML = records.map(record => renderRecord(record, selectedViewMode)).join("");
+        for (const button of container.querySelectorAll("[data-view-mode]")) {
+          const selected = button.dataset.viewMode === selectedViewMode;
+          button.setAttribute("aria-pressed", String(selected));
+          button.className = `rounded-md px-3 py-1.5 text-sm font-semibold ${selected ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-100"}`;
+        }
+        return;
+      }
+
+      const galleryButton = event.target.closest("[data-gallery-record]");
+      if (galleryButton) {
+        galleryRecordId = galleryButton.dataset.galleryRecord;
+        galleryIndex = Number(galleryButton.dataset.galleryIndex);
+        updateGallery();
+        galleryDialog.showModal();
+        return;
+      }
+
+      if (event.target.closest("[data-gallery-previous]")) {
+        galleryIndex -= 1;
+        updateGallery();
+        return;
+      }
+
+      if (event.target.closest("[data-gallery-next]")) {
+        galleryIndex += 1;
+        updateGallery();
+        return;
+      }
+
+      if (event.target.closest("[data-close-gallery]") || (event.target === galleryDialog)) {
+        galleryDialog.close();
         return;
       }
 
@@ -314,6 +389,7 @@ export async function render(container, notice = "") {
         const dialog = container.querySelector("#decommissioningEditDialog");
         dialog.querySelector("#decommissioningEditContent").innerHTML = `
           <form id="decommissioningEditForm" data-record-id="${escapeHtml(displayValue(record.decommissioning_id))}" class="space-y-4 p-5 sm:p-7">
+            <p class="text-sm font-semibold text-indigo-700">Record ID #${escapeHtml(displayValue(record.decommissioning_id))}</p>
             <p class="text-sm text-slate-600">Existing photos are kept. New photos will be added to this record.</p>
             <div data-form-message class="hidden rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert"></div>
             ${renderRecordFields(record)}
@@ -336,6 +412,15 @@ export async function render(container, notice = "") {
       const dialog = event.target.closest("#decommissioningEditDialog");
       if (dialog && event.target === dialog) {
         dialog.close();
+      }
+    };
+    galleryDialog.onkeydown = event => {
+      if (event.key === "ArrowLeft" && galleryIndex > 0) {
+        galleryIndex -= 1;
+        updateGallery();
+      } else if (event.key === "ArrowRight" && galleryIndex < (records.find(item => String(item.decommissioning_id) === galleryRecordId)?.images.length || 0) - 1) {
+        galleryIndex += 1;
+        updateGallery();
       }
     };
     container.onsubmit = event => {
