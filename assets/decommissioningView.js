@@ -237,6 +237,7 @@ async function submitRecordForm(form, container) {
 
 export async function render(container, notice = "") {
   container.innerHTML = `<div class="p-8 text-slate-500">Loading decommissioned assets…</div>`;
+  const statusNotice = typeof notice === "string" ? notice : "";
 
   try {
     const response = await fetch("/api/decommissioning");
@@ -259,7 +260,7 @@ export async function render(container, notice = "") {
             <button type="button" id="refreshDecommissioning" class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-indigo-950 transition hover:bg-indigo-50">Refresh list</button>
           </div>
         </header>
-        ${notice ? `<p role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">${escapeHtml(notice)}</p>` : ""}
+        ${statusNotice ? `<p role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">${escapeHtml(statusNotice)}</p>` : ""}
         <details ${records.length ? "" : "open"} class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 transition hover:bg-slate-50 sm:px-6">
             <span>
