@@ -267,6 +267,11 @@ export const CONFIG = {
     standalone: true
   },
 
+  decommissioning: {
+    customViewFile: "./decommissioningView.js",
+    standalone: true
+  },
+
 };
 
 /* ==========================================================================

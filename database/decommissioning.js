@@ -17,6 +17,16 @@ function shapeRecord(row, images) {
   };
 }
 
+function validateDecommissionDate(date) {
+  if (!date) return;
+  const parsedDate = new Date(`${date}T00:00:00.000Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)
+    || Number.isNaN(parsedDate.getTime())
+    || parsedDate.toISOString().slice(0, 10) !== date) {
+    throw new Error("decommission_date must be a valid date in YYYY-MM-DD format");
+  }
+}
+
 export async function getAllDecommissioningRecords() {
   const [records, images] = await Promise.all([
     db.all("SELECT * FROM decommissioning_records ORDER BY created_at DESC"),
@@ -63,14 +73,7 @@ export async function createDecommissioningRecord(record) {
     if (!linkedAsset) throw new Error("The linked asset was not found");
   }
 
-  if (record.decommission_date) {
-    const date = new Date(`${record.decommission_date}T00:00:00.000Z`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(record.decommission_date)
-      || Number.isNaN(date.getTime())
-      || date.toISOString().slice(0, 10) !== record.decommission_date) {
-      throw new Error("decommission_date must be a valid date in YYYY-MM-DD format");
-    }
-  }
+  validateDecommissionDate(record.decommission_date);
 
   const imagePaths = (record.images || []).map(image => image.path);
 
@@ -105,6 +108,68 @@ export async function createDecommissioningRecord(record) {
 
     await db.run("COMMIT");
     return { decommissioning_id: result.lastID };
+  } catch (error) {
+    await db.run("ROLLBACK");
+    await Promise.all((record.images || []).map(image => fs.unlink(image.diskPath).catch(() => {})));
+    throw error;
+  }
+}
+
+export async function updateDecommissioningRecord(id, record) {
+  const decommissioningId = Number(id);
+  if (!Number.isSafeInteger(decommissioningId) || decommissioningId < 1) {
+    throw new Error("decommissioning_id must be a positive integer");
+  }
+
+  const existingRecord = await db.get(
+    "SELECT decommissioning_id, decommission_date FROM decommissioning_records WHERE decommissioning_id = ?",
+    [decommissioningId]
+  );
+  if (!existingRecord) return null;
+
+  const itemName = record.item_name?.trim();
+  if (!itemName) throw new Error("item_name is required");
+
+  const decommissionDate = record.decommission_date || existingRecord.decommission_date;
+  validateDecommissionDate(decommissionDate);
+
+  const imagePaths = (record.images || []).map(image => image.path);
+  try {
+    await db.run("BEGIN TRANSACTION");
+    const result = await db.run(
+      `UPDATE decommissioning_records SET
+        item_name = ?, serial_number = ?, description = ?, specifications = ?,
+        estimated_market_value = ?, currency = ?, decommission_date = ?, reason = ?, condition = ?
+       WHERE decommissioning_id = ?`,
+      [
+        itemName,
+        record.serial_number,
+        record.description,
+        record.specifications === null ? null : JSON.stringify(record.specifications),
+        record.estimated_market_value,
+        record.currency,
+        decommissionDate,
+        record.reason,
+        record.condition,
+        decommissioningId
+      ]
+    );
+
+    if (!result.changes) {
+      await db.run("ROLLBACK");
+      await Promise.all((record.images || []).map(image => fs.unlink(image.diskPath).catch(() => {})));
+      return null;
+    }
+
+    for (const imagePath of imagePaths) {
+      await db.run(
+        "INSERT INTO decommissioning_images (decommissioning_id, image_path) VALUES (?, ?)",
+        [decommissioningId, imagePath]
+      );
+    }
+
+    await db.run("COMMIT");
+    return { decommissioning_id: decommissioningId };
   } catch (error) {
     await db.run("ROLLBACK");
     await Promise.all((record.images || []).map(image => fs.unlink(image.diskPath).catch(() => {})));
